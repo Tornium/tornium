@@ -596,7 +596,7 @@ def members_switchboard(interaction, *args, **kwargs):
         }
 
     def revivable():
-        aa_keys: typing.Tuple[str] = get_faction_keys(interaction, faction)
+        aa_keys: typing.Tuple[str, ...] = get_faction_keys(interaction, faction)
 
         if not isinstance(aa_keys, tuple) or len(aa_keys) == 0:
             return {
@@ -775,65 +775,7 @@ def members_switchboard(interaction, *args, **kwargs):
                     "embeds": [
                         {
                             "title": "No Revivable Members",
-                            "description": f"No members of {member_data['name']} are revivable matching the specified filter.",
-                            "color": SKYNET_GOOD,
-                        }
-                    ],
-                    "flags": 64,
-                },
-            }
-
-        revivable_users_discord_ids = [
-            revivable_user.discord_id
-            for revivable_user in User.select(User.discord_id).where(User.tid << revivable_users)
-        ]
-
-        return {
-            "type": 4,
-            "data": {
-                "content": "".join([f"<@{discord_id}>" for discord_id in revivable_users_discord_ids])
-                + " Turn off your revives. You can do so through [Torn's settings](https://www.torn.com/preferences.php) even when you're flying.",
-            },
-        }
-
-    def revivable_ping_other_faction():
-        try:
-            member_data = tornget(
-                f"faction/{faction.tid}?selections=basic,members", random.choice(kwargs["admin_keys"]), version=2
-            )
-        except IndexError:
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "No API Keys",
-                            "description": "No API keys of admins could be located. Either you or one of the "
-                            "server admins must be signed into Tornium.",
-                            "color": SKYNET_ERROR,
-                        }
-                    ],
-                    "flags": 64,
-                },
-            }
-
-        revivable_users = []
-        for member in member_data["members"]:
-            if member["status"]["state"] in ("Federal", "Fallen"):
-                continue
-            elif not member["is_revivable"]:
-                continue
-
-            revivable_users.append(member["id"])
-
-        if len(revivable_users) == 0:
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "No Revivable Members",
-                            "description": f"No members of {member_data['name']} are revivable matching the specified filter.",
+                            "description": f"No members of {member_data['basic']['name']} are revivable matching the specified filter.",
                             "color": SKYNET_GOOD,
                         }
                     ],
@@ -1123,7 +1065,12 @@ def members_switchboard(interaction, *args, **kwargs):
             # and the user's faction is also linked to that same Discord server, we should also
             # show the full revive information with that selected faction's API key.
             show_full_revives = True
-        elif faction.tid in guild.factions and faction.guild_id == guild.sid and user.tid in guild.admins:
+        elif (
+            guild is not None
+            and faction.tid in guild.factions
+            and faction.guild_id == guild.sid
+            and user.tid in guild.admins
+        ):
             # If the faction is linked to the server and the command invoker is an admin of that
             # Discord server, the invoker is able to check any linked faction's revives.
             show_full_revives = True
@@ -1135,7 +1082,11 @@ def members_switchboard(interaction, *args, **kwargs):
 
         if subcommand == "revivable":
             return revivable() if show_full_revives else revivable_other_faction()
-        elif subcommand == "revivable-ping" and show_full_revives and (user.faction_aa or user.tid in guild.admins):
+        elif (
+            subcommand == "revivable-ping"
+            and show_full_revives
+            and (user.faction_aa or (guild is not None and user.tid in guild.admins))
+        ):
             return revivable_ping()
         elif subcommand == "revivable-ping":
             return {
@@ -1144,7 +1095,7 @@ def members_switchboard(interaction, *args, **kwargs):
                     "embeds": [
                         {
                             "title": "Permission Denied",
-                            "description": "To avoid excessive pinging of members, this command requires the command to be run for factions linked in the same Discord server as your faction and requires the command invoker to have AA permissions.",
+                            "description": "To avoid excessive pinging of members, this command requires the command to be run for factions linked in the same Discord server as your faction and requires the command invoker to have AA permissions or be an admin of that server.",
                             "color": SKYNET_ERROR,
                         }
                     ],

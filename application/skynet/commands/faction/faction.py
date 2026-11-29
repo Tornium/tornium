@@ -596,22 +596,7 @@ def members_switchboard(interaction, *args, **kwargs):
         }
 
     def revivable():
-        if not user.faction_aa or user.faction is None:
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "Permission Denied",
-                            "description": "Only AA members of your faction are able to use this command.",
-                            "color": SKYNET_ERROR,
-                        }
-                    ],
-                    "flags": 64,
-                },
-            }
-
-        aa_keys = get_faction_keys(interaction, user.faction)
+        aa_keys: typing.Tuple[str] = get_faction_keys(interaction, faction)
 
         if not isinstance(aa_keys, tuple) or len(aa_keys) == 0:
             return {
@@ -725,85 +710,6 @@ def members_switchboard(interaction, *args, **kwargs):
         }
 
     def revivable_ping():
-        if not user.faction_aa or user.faction is None:
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "Permission Denied",
-                            "description": "Only AA members of your faction are able to use this command.",
-                            "color": SKYNET_ERROR,
-                        }
-                    ],
-                    "flags": 64,
-                },
-            }
-
-        try:
-            faction: Faction = Faction.select().where(Faction.tid == user.faction_id).get()
-        except DoesNotExist:
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "Faction Does Not Exist",
-                            "description": "Your faction does not exist in the database.",
-                            "color": SKYNET_ERROR,
-                        },
-                    ],
-                    "flags": 64,
-                },
-            }
-
-        if faction.guild_id is None or faction.guild_id != int(interaction["guild_id"]):
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "Permission Denied",
-                            "description": "Your faction and this Discord server are not linked. A server admin will need to do this for this command to work.",
-                            "color": SKYNET_ERROR,
-                        }
-                    ],
-                    "flags": 64,
-                },
-            }
-
-        try:
-            guild: Server = Server.select(Server.factions).where(Server.sid == faction.guild_id).get()
-        except DoesNotExist:
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "Server Does Not Exist",
-                            "description": "This server does not exist in the database.",
-                            "color": SKYNET_ERROR,
-                        },
-                    ],
-                    "flags": 64,
-                },
-            }
-
-        if user.faction_id not in guild.factions:
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "Permission Denied",
-                            "description": "Your faction and this Discord server are not linked. A server admin will need to do this for this command to work.",
-                            "color": SKYNET_ERROR,
-                        }
-                    ],
-                    "flags": 64,
-                },
-            }
-
         aa_keys = get_faction_keys(interaction, faction)
 
         if not isinstance(aa_keys, tuple) or len(aa_keys) == 0:
@@ -891,67 +797,6 @@ def members_switchboard(interaction, *args, **kwargs):
         }
 
     def revivable_ping_other_faction():
-        if faction.guild_id is None or faction.guild_id != int(interaction["guild_id"]):
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "Permission Denied",
-                            "description": "The faction and this Discord server are not linked. A server admin will need to do this for this command to work.",
-                            "color": SKYNET_ERROR,
-                        }
-                    ],
-                    "flags": 64,
-                },
-            }
-
-        try:
-            guild = Server.select(Server.factions, Server.admins).where(Server.sid == faction.guild_id).get()
-        except DoesNotExist:
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "Server Does Not Exist",
-                            "description": "This server does not exist in the database.",
-                            "color": SKYNET_ERROR,
-                        },
-                    ],
-                    "flags": 64,
-                },
-            }
-
-        if faction.tid not in guild.factions:
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "Permission Denied",
-                            "description": "The faction and this Discord server are not linked. A server admin will need to do this for this command to work.",
-                            "color": SKYNET_ERROR,
-                        }
-                    ],
-                    "flags": 64,
-                },
-            }
-        elif user.tid not in guild.admins:
-            return {
-                "type": 4,
-                "data": {
-                    "embeds": [
-                        {
-                            "title": "Permission denied",
-                            "description": "Only admins of servers linked to factions are allowed to ping for other factions.",
-                            "color": SKYNET_ERROR,
-                        }
-                    ],
-                    "flags": 64,
-                },
-            }
-
         try:
             member_data = tornget(
                 f"faction/{faction.tid}?selections=basic,members", random.choice(kwargs["admin_keys"]), version=2
@@ -1250,18 +1095,60 @@ def members_switchboard(interaction, *args, **kwargs):
             },
         }
 
-    if subcommand == "revivable":
-        # Skips tornget call as uses v2 of the API for this
-        if faction.tid == user.faction.tid:
-            return revivable()
-        else:
-            return revivable_other_faction()
-    elif subcommand == "revivable-ping":
-        # Skips tornget call as uses v2 of the API for this
-        if faction.tid == user.faction.tid:
+    if subcommand in ("revivable", "revivable-ping"):
+        # We want to skip the Torn API call using tornget as these functions use v2 of
+        # the API for checking revive status.
+
+        guild: typing.Optional[Server] = (
+            None
+            if interaction.get("guild_id") is None
+            else Server.select().where(Server.sid == int(interaction["guild_id"])).first()
+        )
+
+        # By default, we should show the limited revive information availaable with a public API key.
+        show_full_revives: bool = False
+        if faction.tid == user.faction_id:
+            # If the selected faction is the user's faction, we should show the full revive
+            # information regardless of the server the command was executed in.
+            show_full_revives = True
+        elif (
+            guild is not None
+            and user.faction is not None
+            and faction.guild_id == guild.sid
+            and user.faction.guild_id == guild.sid
+            and faction.tid in guild.factions
+            and user.faction_id in guild.factions
+        ):
+            # If the selected faction is linked in the Discord server the command was executed in
+            # and the user's faction is also linked to that same Discord server, we should also
+            # show the full revive information with that selected faction's API key.
+            show_full_revives = True
+
+        if show_full_revives and len(faction.aa_keys) == 0:
+            # Since there are no AA keys available to fetch that full revive data for that faction,
+            # we can treat this as not showing the full revive data anyways.
+            show_full_revives = False
+
+        if subcommand == "revivable":
+            return revivable() if show_full_revives else revivable_other_faction()
+        elif subcommand == "revivable-ping" and show_full_revives and user.faction_aa:
             return revivable_ping()
-        else:
-            return revivable_ping_other_faction()
+        elif subcommand == "revivable-ping":
+            return {
+                "type": 4,
+                "data": {
+                    "embeds": [
+                        {
+                            "title": "Permission Denied",
+                            "description": "To avoid excessive pinging of memberse, this command requires the command to be run for factions linked in the same Discord server as your faction and requires the command invoker to have AA permissions.",
+                            "color": SKYNET_ERROR
+                        }
+                    ],
+                    "flags": 64
+                }
+            }
+
+        return {}
 
     member_data = tornget(
         f"faction/{faction.tid}?selections=",

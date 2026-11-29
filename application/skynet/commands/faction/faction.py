@@ -1105,9 +1105,9 @@ def members_switchboard(interaction, *args, **kwargs):
             else Server.select().where(Server.sid == int(interaction["guild_id"])).first()
         )
 
-        # By default, we should show the limited revive information availaable with a public API key.
+        # By default, we should show the limited revive information available with a public API key.
         show_full_revives: bool = False
-        if faction.tid == user.faction_id:
+        if faction.tid == user.faction_id and subcommand == "revivable":
             # If the selected faction is the user's faction, we should show the full revive
             # information regardless of the server the command was executed in.
             show_full_revives = True
@@ -1123,6 +1123,10 @@ def members_switchboard(interaction, *args, **kwargs):
             # and the user's faction is also linked to that same Discord server, we should also
             # show the full revive information with that selected faction's API key.
             show_full_revives = True
+        elif faction.tid in guild.factions and faction.guild_id == guild.sid and user.tid in guild.admins:
+            # If the faction is linked to the server and the command invoker is an admin of that
+            # Discord server, the invoker is able to check any linked faction's revives.
+            show_full_revives = True
 
         if show_full_revives and len(faction.aa_keys) == 0:
             # Since there are no AA keys available to fetch that full revive data for that faction,
@@ -1131,7 +1135,7 @@ def members_switchboard(interaction, *args, **kwargs):
 
         if subcommand == "revivable":
             return revivable() if show_full_revives else revivable_other_faction()
-        elif subcommand == "revivable-ping" and show_full_revives and user.faction_aa:
+        elif subcommand == "revivable-ping" and show_full_revives and (user.faction_aa or user.tid in guild.admins):
             return revivable_ping()
         elif subcommand == "revivable-ping":
             return {
@@ -1140,12 +1144,12 @@ def members_switchboard(interaction, *args, **kwargs):
                     "embeds": [
                         {
                             "title": "Permission Denied",
-                            "description": "To avoid excessive pinging of memberse, this command requires the command to be run for factions linked in the same Discord server as your faction and requires the command invoker to have AA permissions.",
-                            "color": SKYNET_ERROR
+                            "description": "To avoid excessive pinging of members, this command requires the command to be run for factions linked in the same Discord server as your faction and requires the command invoker to have AA permissions.",
+                            "color": SKYNET_ERROR,
                         }
                     ],
-                    "flags": 64
-                }
+                    "flags": 64,
+                },
             }
 
         return {}

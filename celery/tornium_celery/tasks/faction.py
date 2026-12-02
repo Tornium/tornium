@@ -747,7 +747,6 @@ def check_attacks(faction_data: dict, last_attacks: int):
         ALERT_CHAIN_BONUS = attack_config.chain_bonus_channel not in (None, 0)
         ALERT_CHAIN_ALERT = attack_config.chain_alert_channel not in (None, 0)
 
-    possible_retals = {}
     latest_outgoing_attack: typing.Optional[typing.Tuple[int, int]] = None
 
     for attack in faction_data["attacks"].values():
@@ -782,7 +781,10 @@ def check_attacks(faction_data: dict, last_attacks: int):
             continue
 
         if ALERT_RETALS and validate_attack_retaliation(attack, faction):
-            # TODO: Check possible_retals if the retaliation attack data is in the same API response as the original attack
+            # Retaliation rows are inserted as soon as the original attack is seen, so a retal in the same API
+            # response as the original attack is handled as long as the original attack is iterated first. Rows
+            # are deleted even if the Discord message ID has not been stored yet so that the retal is not later
+            # reported as timed out.
 
             retal: Retaliation
             for retal in (
@@ -790,11 +792,12 @@ def check_attacks(faction_data: dict, last_attacks: int):
                 .where(
                     (Retaliation.attacker == attack["defender_id"])
                     & (Retaliation.defender << (User.select().where(User.faction == attack["attacker_faction"])))
-                    & (Retaliation.channel_id.is_null(False))
-                    & (Retaliation.message_id.is_null(False))
                 )
                 .returning(Retaliation.channel_id, Retaliation.message_id)
             ):
+                if retal.channel_id is None or retal.message_id is None:
+                    continue
+
                 discordpatch.s(
                     f"channels/{retal.channel_id}/messages/{retal.message_id}",
                     {
@@ -816,18 +819,37 @@ def check_attacks(faction_data: dict, last_attacks: int):
             and (attack_config.retal_wars or attack["modifiers"]["war"] == 1)
         ):
             try:
-                possible_retals[attack["code"]] = {
-                    "task": discordpost.delay(
-                        f"channels/{attack_config.retal_channel}/messages",
-                        payload=generate_retaliation_embed(attack, faction, attack_config, faction_data),
-                    ),
-                    **attack,
-                }
+                # Generating the embed also creates the attacker and defender `User` rows if they don't exist yet,
+                # so this needs to happen before the `Retaliation` row is inserted.
+                payload = generate_retaliation_embed(attack, faction, attack_config, faction_data)
             except Exception as e:
                 logger.exception(e)
-                pass
+                insert_retaliation(attack)
+                continue
+
+            if not insert_retaliation(attack):
+                # Either the retal was already recorded by an overlapping run of this task (and that run is
+                # responsible for the Discord message) or the row couldn't be inserted.
+                continue
+
+            try:
+                discordpost.signature(
+                    kwargs={
+                        "endpoint": f"channels/{attack_config.retal_channel}/messages",
+                        "payload": payload,
+                    },
+                    queue="api",
+                ).apply_async(
+                    ignore_result=True,
+                    link=store_retaliation_message.signature(
+                        kwargs={"attack_code": attack["code"]},
+                        queue="quick",
+                    ),
+                )
+            except Exception as e:
+                logger.exception(e)
         elif validate_attack_available_retaliation(attack, faction):
-            possible_retals[attack["code"]] = {"task": None, **attack}
+            insert_retaliation(attack)
 
         # Check for bonuses dropped upon this faction
         if ALERT_CHAIN_BONUS and validate_attack_bonus(attack, faction, attack_config):
@@ -909,24 +931,56 @@ def check_attacks(faction_data: dict, last_attacks: int):
             ignore_result=True
         )
 
-    for retal in possible_retals.values():
-        retal["task"]: typing.Optional[celery.result.AsyncResult]
-        try:
-            message = retal["task"].get(disable_sync_subtasks=False)
-            message_id = message["id"]
-            channel_id = message["channel_id"]
-        except Exception:
-            message_id = None
-            channel_id = None
 
-        Retaliation.insert(
-            attack_code=retal["code"],
-            attack_ended=datetime.datetime.fromtimestamp(retal["timestamp_ended"], tz=datetime.timezone.utc),
-            defender=retal["defender_id"],
-            attacker=retal["attacker_id"],
-            message_id=message_id,
-            channel_id=channel_id,
-        ).on_conflict_ignore().execute()
+def insert_retaliation(attack: dict) -> bool:
+    # Insert the `Retaliation` row for an attack that can be retaliated for. The Discord channel and message IDs are
+    # filled in later by `store_retaliation_message` once the alert has been sent.
+    # Returns a boolean for whether a new row was inserted (False if the row already existed or the insert failed).
+
+    try:
+        inserted = list(
+            Retaliation.insert(
+                attack_code=attack["code"],
+                attack_ended=datetime.datetime.fromtimestamp(attack["timestamp_ended"], tz=datetime.timezone.utc),
+                defender=attack["defender_id"],
+                attacker=attack["attacker_id"],
+                message_id=None,
+                channel_id=None,
+            )
+            .on_conflict_ignore()
+            .returning(Retaliation.attack_code)
+            .execute()
+        )
+    except Exception as e:
+        logger.exception(e)
+        return False
+
+    return len(inserted) != 0
+
+
+@celery.shared_task(
+    name="tasks.faction.store_retaliation_message",
+    routing_key="quick.store_retaliation_message",
+    queue="quick",
+    time_limit=5,
+)
+@with_db_connection
+def store_retaliation_message(message: typing.Optional[dict], attack_code: str):
+    """
+    Callback for `discordpost` for retaliation alerts to store the ID of the Discord message so that the message can
+    be edited once the retal is completed or times out.
+
+    If the `Retaliation` row was already deleted (e.g. the retal was completed before this callback ran), this is
+    a no-op.
+    """
+
+    if not isinstance(message, dict) or message.get("id") is None or message.get("channel_id") is None:
+        return
+
+    Retaliation.update(
+        message_id=int(message["id"]),
+        channel_id=int(message["channel_id"]),
+    ).where(Retaliation.attack_code == attack_code).execute()
 
 
 @celery.shared_task(

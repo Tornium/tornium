@@ -57,17 +57,17 @@ let
             (extendedPkgs.makeRustPlatform {
               inherit (fenix) cargo rustc;
             }).buildRustPackage
-            {
-              inherit env buildInputs;
-              pname = "${old.beamModuleName}-native";
-              version = old.version;
-              src = nativeDir;
-              cargoLock = {
-                lockFile = "${nativeDir}/Cargo.lock";
-              };
-              nativeBuildInputs = [ extendedPkgs.cmake ] ++ nativeBuildInputs;
-              doCheck = false;
-            }
+              {
+                inherit env buildInputs;
+                pname = "${old.beamModuleName}-native";
+                version = old.version;
+                src = nativeDir;
+                cargoLock = {
+                  lockFile = "${nativeDir}/Cargo.lock";
+                };
+                nativeBuildInputs = [ extendedPkgs.cmake ] ++ nativeBuildInputs;
+                doCheck = false;
+              }
           ).overrideAttrs
             rustlerPrecompiledOverrides.${old.beamModuleName} or { };
 
@@ -596,7 +596,7 @@ let
 
       libcluster =
         let
-          version = "3.6.0";
+          version = "3.6.1";
           drv = buildMix {
             inherit version;
             name = "libcluster";
@@ -605,7 +605,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "libcluster";
-              sha256 = "02b56995b57a38e12040d4ab0ce1bd20bece53d460970e665aa5c89b82a5b455";
+              sha256 = "31bb432b6393d8f33d8418f9cceaba95709ac6444d0e43b16bc34890c4321557";
             };
 
             beamDeps = [

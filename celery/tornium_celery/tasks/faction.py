@@ -677,28 +677,38 @@ def generate_retaliation_embed(
     return payload
 
 
-def validate_attack_bonus(attack: dict, faction: Faction, attack_config: ServerAttackConfig) -> bool:
-    if attack["attacker_faction"] == faction.tid:
-        return False
-    elif attack["chain"] not in (
-        100,
-        250,
-        500,
-        1_000,
-        2_500,
-        5_000,
-        10_000,
-        25_000,
-        50_000,
-        100_000,
-    ):
-        return False
-    elif attack_config.chain_bonus_length is None:
-        return False
-    elif attack["chain"] < attack_config.chain_bonus_length:
-        return False
+# As Torn is removing the incoming chain length from the API, we need to use the respect to
+# determine the chain length. The dict shows the chain respect to the chain length for
+# chain bonuses. We are skipping the first few chain lengths as they are trivial and will spam
+# pings.
+CHAIN_BONUS_RESPECT = {
+    80: 100,
+    160: 250,
+    320: 500,
+    640: 1_000,
+    1280: 2_500,
+    2560: 5_000,
+    5120: 10_000,
+    10240: 25_000,
+    20480: 50_000,
+    40960: 100_000,
+}
 
-    return True
+
+def validate_attack_bonus(attack: dict, faction: Faction, attack_config: ServerAttackConfig) -> typing.Optional[int]:
+    attack_chain_length: typing.Optional[int] = CHAIN_BONUS_RESPECT.get(attack["respect"])
+
+    if attack["attacker_faction"] == faction.tid:
+        return None
+    elif attack_chain_length is None:
+        # As the attack's respect wasn't in this dict, the attack was not a bonus hit.
+        return None
+    elif attack_config.chain_bonus_length is None:
+        return None
+    elif attack_chain_length < attack_config.chain_bonus_length:
+        return None
+
+    return attack_chain_length
 
 
 @celery.shared_task(
@@ -731,6 +741,7 @@ def check_attacks(faction_data: dict, last_attacks: int):
                 ServerAttackConfig.retal_wars,
                 ServerAttackConfig.chain_bonus_channel,
                 ServerAttackConfig.chain_bonus_roles,
+                ServerAttackConfig.chain_bonus_length,
                 ServerAttackConfig.chain_alert_channel,
                 ServerAttackConfig.chain_alert_roles,
                 ServerAttackConfig.chain_alert_minimum,
@@ -852,7 +863,8 @@ def check_attacks(faction_data: dict, last_attacks: int):
             insert_retaliation(attack)
 
         # Check for bonuses dropped upon this faction
-        if ALERT_CHAIN_BONUS and validate_attack_bonus(attack, faction, attack_config):
+        bonus_length = validate_attack_bonus(attack, faction, attack_config) if ALERT_CHAIN_BONUS else None
+        if bonus_length is not None:
             if attack["attacker_id"] in (0, ""):
                 attacker_str = "an unknown attacker and faction"
             else:
@@ -862,7 +874,7 @@ def check_attacks(faction_data: dict, last_attacks: int):
                 "embeds": [
                     {
                         "title": f"Bonus Dropped Upon {faction.name} [{faction.tid}]",
-                        "description": f"A {commas(attack['chain'])} bonus hit was dropped upon {faction.name} [{faction.tid}] by {attacker_str} causing a loss of {commas(attack['respect_loss'])} respect.",
+                        "description": f"A {commas(bonus_length)} bonus hit was dropped upon {faction.name} [{faction.tid}] by {attacker_str} causing a loss of {commas(attack['respect_loss'])} respect.",
                         "color": SKYNET_ERROR,
                     }
                 ],

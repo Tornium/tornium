@@ -54,7 +54,7 @@ defmodule Tornium.MixProject do
       {:oban_web, "~> 2.12"},
       {:bandit, "~> 1.8"},
       {:lua, "~> 0.4"},
-      {:solid, "~> 0.18"},
+      {:solid, "~> 1.5"},
       {:logger_json, "~> 7.0"},
       # {:tornex, "~> 0.6"},
       {:tornex, github: "Tornium/Tornex", ref: "bc58ce71d88088ddf2a354add947753701682d6b"},

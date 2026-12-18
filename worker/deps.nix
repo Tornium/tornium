@@ -189,7 +189,7 @@ let
 
       bandit =
         let
-          version = "1.15.0";
+          version = "1.16.0";
           drv = buildMix {
             inherit version;
             name = "bandit";
@@ -198,7 +198,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "bandit";
-              sha256 = "e3b29c4a5107f4bf7dfaa263c50b9b97ddcc132622197c110e2e10a921641c44";
+              sha256 = "e8257446de1a7e7d66751f8830a30edc2a360fba9ccffd4f59fe11a0ed45992d";
             };
 
             beamDeps = [
@@ -268,7 +268,7 @@ let
 
       cowboy =
         let
-          version = "2.22.0";
+          version = "2.23.0";
           drv = buildRebar3 {
             inherit version;
             name = "cowboy";
@@ -276,7 +276,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "cowboy";
-              sha256 = "9b4b712f1f0606665a7ff8861ea873c26d19cd5aeb74ebddde2ec2f1976f8537";
+              sha256 = "40b15386b441034566ff84ec98323a7d526ffdbe9ae7211931996773b6a1ce4d";
             };
 
             beamDeps = [
@@ -310,7 +310,7 @@ let
 
       cowlib =
         let
-          version = "2.23.0";
+          version = "2.24.0";
           drv = buildRebar3 {
             inherit version;
             name = "cowlib";
@@ -318,7 +318,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "cowlib";
-              sha256 = "3faf937a79b7786daac055ac16a281b3136ee5cb890406815d20f7a75302450d";
+              sha256 = "08b5f7b5f3d71d338f049765349012fdd32ce3d00c37c9830e2feb0fe1c58897";
             };
           };
         in
@@ -368,7 +368,7 @@ let
 
       decimal =
         let
-          version = "3.2.0";
+          version = "3.2.1";
           drv = buildMix {
             inherit version;
             name = "decimal";
@@ -377,7 +377,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "decimal";
-              sha256 = "190bca80580ce61aa69bb0eacadd7677710205c770225c2c2c07e32a5c31b234";
+              sha256 = "d965b1477e3265351fa10f545c318b057254873bee9b86b26e9ed5c474483c75";
             };
           };
         in
@@ -558,7 +558,7 @@ let
 
       hpax =
         let
-          version = "1.1.0";
+          version = "1.1.1";
           drv = buildMix {
             inherit version;
             name = "hpax";
@@ -567,7 +567,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "hpax";
-              sha256 = "0b8d0f05832f55571d65ac720f79bf8994138ffbb133209dc4685eae0ad456a8";
+              sha256 = "0eef23a72942a8959cd77f61ba681cf1f0a5c55082414d501a89cda411a86c78";
             };
           };
         in
@@ -753,7 +753,7 @@ let
 
       mint =
         let
-          version = "1.11.0";
+          version = "1.12.1";
           drv = buildMix {
             inherit version;
             name = "mint";
@@ -762,7 +762,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "mint";
-              sha256 = "c6279ba2d6aa3a383a1d4cfbe7b59f42e6efd400f58d8e2acfeac48a438693ab";
+              sha256 = "8b988da21b966e2fc7dc7b0086909e23c571c499bf6225b5a6729e84e8e7f00c";
             };
 
             beamDeps = [
@@ -855,7 +855,7 @@ let
 
       oban =
         let
-          version = "2.24.2";
+          version = "2.24.3";
           drv = buildMix {
             inherit version;
             name = "oban";
@@ -864,7 +864,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "oban";
-              sha256 = "605a3b61d554ab416e0cf462b5ea060f7d19ae3dbf1516ec6b5ee30aeb1a5d0b";
+              sha256 = "486413f6059aad4e26d9f295d5b9a1f9cbe408204601e732f32fc6f565050797";
             };
 
             beamDeps = [
@@ -900,7 +900,7 @@ let
 
       oban_web =
         let
-          version = "2.13.2";
+          version = "2.13.4";
           drv = buildMix {
             inherit version;
             name = "oban_web";
@@ -909,7 +909,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "oban_web";
-              sha256 = "deb5e4ada588b7ebbd81b67a65a5d5e882b740e57cabe41ae83eec20b7f8c145";
+              sha256 = "afc0284e6822e362e70d6c1d7dc398268ad009ae909ef436ca12ca880574eefd";
             };
 
             beamDeps = [
@@ -973,7 +973,7 @@ let
 
       phoenix =
         let
-          version = "1.8.18";
+          version = "1.8.19";
           drv = buildMix {
             inherit version;
             name = "phoenix";
@@ -982,7 +982,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "phoenix";
-              sha256 = "ca4a627c785835c13c645baa45af645271eb7287eae1e57ea6f53e1fe72858b6";
+              sha256 = "58ceb37e1746ccadfef6f642832a316d4b14189e00b391f673f219d66848b1a9";
             };
 
             beamDeps = [
@@ -1019,7 +1019,7 @@ let
 
       phoenix_live_view =
         let
-          version = "1.2.16";
+          version = "1.2.18";
           drv = buildMix {
             inherit version;
             name = "phoenix_live_view";
@@ -1028,7 +1028,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "phoenix_live_view";
-              sha256 = "791e7a36c8c3288366362f515a2fe52e561a31fcb20ea6e1e8c12e108028ed5d";
+              sha256 = "c9f00643b82eb62ffb5c97f2c95ddfb79a1114aebc89d811e04672d2a78a1cbf";
             };
 
             beamDeps = [
@@ -1083,7 +1083,7 @@ let
 
       plug =
         let
-          version = "1.20.5";
+          version = "1.20.6";
           drv = buildMix {
             inherit version;
             name = "plug";
@@ -1092,7 +1092,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "plug";
-              sha256 = "a52c27132d14e7cbbb0aeee2d038cdd74e204a8b3850ef2c16b2bb56369f01d2";
+              sha256 = "180b1424d7e99a797c5d58e9c4b9a617da230ffb9ff39947f7d988e91e9903ce";
             };
 
             beamDeps = [
@@ -1146,7 +1146,7 @@ let
 
       postgrex =
         let
-          version = "0.23.0";
+          version = "0.23.1";
           drv = buildMix {
             inherit version;
             name = "postgrex";
@@ -1155,7 +1155,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "postgrex";
-              sha256 = "f001ab3fd56f5ef2b8b3cd4a512005614fcaeccca068ddb29e57d338a7f104ec";
+              sha256 = "d5adcb6f280774565537e958cbc8175686ce73e75c19446f2a90d55a035b232e";
             };
 
             beamDeps = [
@@ -1461,7 +1461,7 @@ let
 
       websock =
         let
-          version = "0.5.3";
+          version = "0.5.4";
           drv = buildMix {
             inherit version;
             name = "websock";
@@ -1470,7 +1470,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "websock";
-              sha256 = "6105453d7fac22c712ad66fab1d45abdf049868f253cf719b625151460b8b453";
+              sha256 = "b448d8ccababb421a9757ac6b4e59a0acdd0952462cb7c0c1185f835b4d49bbe";
             };
           };
         in

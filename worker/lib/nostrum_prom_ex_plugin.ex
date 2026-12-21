@@ -60,8 +60,9 @@ defmodule Tornium.Nostrum.PromEx do
     otp_app = Keyword.fetch!(opts, :otp_app)
     metric_prefix = Keyword.get(opts, :metric_prefix, PromEx.metric_prefix(otp_app, :nostrum))
     duration_unit = Keyword.get(opts, :duration_unit, :millisecond)
-
     duration_buckets = Keyword.get_lazy(opts, :duration_buckets, fn -> default_duration_buckets(duration_unit) end)
+
+    setup_telemetry_proxy()
 
     [
       api_event_metrics(metric_prefix, duration_unit, duration_buckets),
@@ -215,6 +216,36 @@ defmodule Tornium.Nostrum.PromEx do
     )
   end
 
+  defp setup_telemetry_proxy do
+    # event_metrics/1 runs again if PromEx restarts; avoid {:error, :already_exists}
+    :telemetry.detach(@proxy_handler_id)
+
+    :ok =
+      :telemetry.attach_many(
+        @proxy_handler_id,
+        @proxied_events,
+        &__MODULE__.handle_proxy_event/4,
+        nil
+      )
+  end
+
+  def handle_proxy_event(@api_request_start, _measurements, metadata, _config) do
+    Process.put(span_key(metadata), Map.take(metadata, [:bot, :method, :route]))
+
+    :ok
+  end
+
+  def handle_proxy_event(@api_request_stop, measurements, metadata, _config) do
+    start_metadata = Process.delete(span_key(metadata)) || %{}
+    :telemetry.execute(@proxy_api_request_stop, measurements, Map.merge(start_metadata, metadata))
+  end
+
+  def handle_proxy_event(@api_request_exception, _measurements, metadata, _config) do
+    Process.delete(span_key(metadata))
+
+    :ok
+  end
+
   def handle_proxy_event(@ratelimiter_connected, _measurements, metadata, _config) do
     :telemetry.execute(@proxy_ratelimiter_status, %{up: 1}, metadata)
   end
@@ -276,6 +307,8 @@ defmodule Tornium.Nostrum.PromEx do
   catch
     :exit, _ -> :ok
   end
+
+  defp span_key(metadata), do: {__MODULE__, :api_span, Map.get(metadata, :telemetry_span_context)}
 
   # ---------------------------------------------------------------------------
   # Tag values

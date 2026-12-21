@@ -252,7 +252,7 @@ let
 
       certifi =
         let
-          version = "2.19.0";
+          version = "2.20.0";
           drv = buildRebar3 {
             inherit version;
             name = "certifi";
@@ -260,7 +260,7 @@ let
             src = fetchHex {
               inherit version;
               pkg = "certifi";
-              sha256 = "7bac57b76eae5c4b576d4a61a4fd083d186ba7f7918ee2c2b42cb02095e366a8";
+              sha256 = "dc18ed6c9e8b15882727c2f6007181aaca421ddd9621827a5d4754573d24722a";
             };
           };
         in

@@ -20,8 +20,6 @@
   ];
 
   services.nginx.enable = true;
-  services.tornium-nginx.enable-proxy = true;
-  services.tornium-nginx.enable-proxy-gateway = true;
   services.tornium-nginx.enable-status = true;
 
   services.postgresql-pgbackrest.enable = true;

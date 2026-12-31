@@ -61,6 +61,10 @@ in {
       group = "tornium";
     };
 
+    # These are declared here instead of in ../common as the nginx user only exists on hosts running nginx.
+    sops.secrets."nginx/cloudflare_origin_cert" = { owner = "nginx"; };
+    sops.secrets."nginx/cloudflare_origin_key" = { owner = "nginx"; };
+
     sops.templates."tornium-settings.json" = {
       content = ''
       {

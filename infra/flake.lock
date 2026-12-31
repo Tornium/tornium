@@ -178,11 +178,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795474514,
-        "narHash": "sha256-WlhaIcES/aed2E7fhd17+Y6pJF3JPk/ZcSj1IaiVpKs=",
+        "lastModified": 1795548978,
+        "narHash": "sha256-1NU/nXNbukb8whnpin+MOqTD5DY3viaHUzJO4ru/vFM=",
         "owner": "Tornium",
         "repo": "statstimate",
-        "rev": "b634846203a27baf5b208b5273e8225e92386711",
+        "rev": "a0bd5faa7ad90c546bf88e19179e73acdff014bd",
         "type": "github"
       },
       "original": {

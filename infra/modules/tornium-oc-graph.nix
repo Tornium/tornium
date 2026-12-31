@@ -4,7 +4,7 @@ let
   pname = "tornium_oc_graph";
   version = "0.2.0";
 in {
-  tornium_oc_graph_pkg = pkgs.python313Packages.buildPythonPackage rec {
+  tornium_oc_graph_pkg = pkgs.python314Packages.buildPythonPackage rec {
     inherit pname version;
     pyproject = true;
 
@@ -16,17 +16,17 @@ in {
     };
 
     buildInputs = [
-      pkgs.python313Packages.scikit-build-core
+      pkgs.python314Packages.scikit-build-core
       pkgs.stdenv.cc.cc.lib
     ];
     nativeBuildInputs = [
       pkgs.autoPatchelfHook
-      pkgs.python313Packages.scikit-build-core
+      pkgs.python314Packages.scikit-build-core
       pkgs.cmake
       pkgs.ninja
     ];
 
-    build-system = with pkgs.python313Packages; [ scikit-build-core ];
+    build-system = with pkgs.python314Packages; [ scikit-build-core ];
 
     # Disable CMake phases from nixpkgs
     dontUseCmakeConfigure = true;

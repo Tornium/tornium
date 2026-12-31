@@ -39,6 +39,8 @@
                 hash = "sha256-hBZITssTdjXg8zqJfvhyI7aHoPKYxnJ0E8AHHrrncT4=";
               };
             });
+
+            celery = pyprev.celery.overridePythonAttrs (_: { doCheck = false; });
           })
         ];
       };

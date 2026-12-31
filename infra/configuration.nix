@@ -19,7 +19,7 @@
   environment.systemPackages = map lib.lowPrio [
     pkgs.curl
     pkgs.gitMinimal
-    pkgs.python313Packages.gunicorn
+    pkgs.python314Packages.gunicorn
   ];
 
   users.users.root.openssh.authorizedKeys.keys = [

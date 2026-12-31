@@ -5,13 +5,13 @@ let
   tornium_oc_graph = import ./tornium-oc-graph.nix { inherit pkgs; };
 
   tornium_commons_pkg = pkgs.callPackage ../../commons/package.nix {
-    python3Packages = pkgs.python313Packages;
+    python3Packages = pkgs.python314Packages;
     tornium_oc_graph = tornium_oc_graph.tornium_oc_graph_pkg;
     src = ../../commons;
   };
 
   tornium_celery = pkgs.callPackage ../../celery/package.nix {
-    python3Packages = pkgs.python313Packages;
+    python3Packages = pkgs.python314Packages;
     tornium_commons = tornium_commons_pkg;
     src = ../../celery;
   };
@@ -41,7 +41,7 @@ in {
           "RESULT_BACKEND_CELERY=file"
           "RESULT_FILE_CELERY=/run/tornium-celery"
           "TORNIUM_SETTINGS_FILE=${config.sops.templates."tornium-settings.json".path}"
-          "PYTHONPATH=${tornium_celery.srcDir}/${pkgs.python313.sitePackages}"
+          "PYTHONPATH=${tornium_celery.srcDir}/${pkgs.python314.sitePackages}"
         ];
 
         WorkingDirectory = "${tornium_celery.srcDir}/tornium_celery";

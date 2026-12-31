@@ -8,21 +8,21 @@ let
   prometheusMultiprocDir = "tornium-web-prometheus";
 
   tornium_commons_pkg = pkgs.callPackage ../../commons/package.nix {
-    python3Packages = pkgs.python313Packages;
+    python3Packages = pkgs.python314Packages;
     tornium_oc_graph = tornium_oc_graph.tornium_oc_graph_pkg;
     src = ../../commons;
   };
 
   tornium_celery_pkg = pkgs.callPackage ../../celery/package.nix {
-    python3Packages = pkgs.python313Packages;
+    python3Packages = pkgs.python314Packages;
     tornium_commons = tornium_commons_pkg;
     src = ../../celery;
   };
 
   tornium_application = pkgs.callPackage ../../application/package.nix {
-    python3 = pkgs.python313;
-    python3Packages = pkgs.python313Packages;
-    python-liquid = pkgs.callPackage ../../application/python-liquid.nix { python3Packages = pkgs.python313Packages; };
+    python3 = pkgs.python314;
+    python3Packages = pkgs.python314Packages;
+    python-liquid = pkgs.callPackage ../../application/python-liquid.nix { python3Packages = pkgs.python314Packages; };
     tornium_commons = tornium_commons_pkg;
     tornium_celery = tornium_celery_pkg;
     src = ../../application;
@@ -106,7 +106,7 @@ in {
           "RESULT_FILE_CELERY=/run/tornium-celery"
           "PROMETHEUS_MULTIPROC_DIR=/run/${prometheusMultiprocDir}"
           "TORNIUM_SETTINGS_FILE=${config.sops.templates."tornium-settings.json".path}"
-          "PYTHONPATH=${tornium_application.srcDir}/${pkgs.python313.sitePackages}"
+          "PYTHONPATH=${tornium_application.srcDir}/${pkgs.python314.sitePackages}"
         ];
 
         WorkingDirectory = "${tornium_application.srcDir}";
@@ -228,7 +228,7 @@ in {
         export RESULT_BACKEND_CELERY=file
         export RESULT_FILE_CELERY=/run/tornium-celery
         export TORNIUM_SETTINGS_FILE="${config.sops.templates."tornium-settings.json".path}"
-        export PYTHONPATH="${tornium_application.srcDir}/${pkgs.python313.sitePackages}"
+        export PYTHONPATH="${tornium_application.srcDir}/${pkgs.python314.sitePackages}"
 
         cd "${tornium_application.srcDir}"
         exec ${tornium_application.gunicornCmd} "$@"
@@ -240,7 +240,7 @@ in {
         export RESULT_BACKEND_CELERY=file
         export RESULT_FILE_CELERY=/run/tornium-celery
         export TORNIUM_SETTINGS_FILE="${config.sops.templates."tornium-settings.json".path}"
-        export PYTHONPATH="${tornium_application.srcDir}/${pkgs.python313.sitePackages}"
+        export PYTHONPATH="${tornium_application.srcDir}/${pkgs.python314.sitePackages}"
 
         cd "${tornium_application.srcDir}"
         exec ${tornium_application.pythonEnv}/bin/flask "$@"

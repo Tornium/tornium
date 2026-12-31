@@ -3,58 +3,58 @@
 let 
   cfg = config.services.tornium-celery-exporter;
 
-  prometheus_client_021 = pkgs.python313Packages.buildPythonPackage rec {
+  prometheus_client_021 = pkgs.python314Packages.buildPythonPackage rec {
     pname = "prometheus_client";
     version = "0.21.1";
     pyproject = true;
 
-    src = pkgs.python313Packages.fetchPypi {
+    src = pkgs.python314Packages.fetchPypi {
       inherit pname version;
       hash = "sha256-JSUFpyKsBLBFa+BcBfdfRddgwpEf/EXyoGvK7Z864/s=";
     };
 
-    nativeBuildInputs = [ pkgs.python313Packages.setuptools ];
+    nativeBuildInputs = [ pkgs.python314Packages.setuptools ];
   };
 
-  pyjwt_29 = pkgs.python313Packages.buildPythonPackage rec {
+  pyjwt_29 = pkgs.python314Packages.buildPythonPackage rec {
     pname = "pyjwt";
     version = "2.9.0";
     pyproject = true;
 
-    src = pkgs.python313Packages.fetchPypi {
+    src = pkgs.python314Packages.fetchPypi {
       inherit pname version;
       hash = "sha256-fh5bVsxzVDKnNpy/oO/lD6ET6+zcBK5pIt66i4RYLQw=";
     };
 
-    nativeBuildInputs = [ pkgs.python313Packages.setuptools ];
+    nativeBuildInputs = [ pkgs.python314Packages.setuptools ];
   };
 
-  redis_5 = pkgs.python313Packages.buildPythonPackage rec {
+  redis_5 = pkgs.python314Packages.buildPythonPackage rec {
     pname = "redis";
     version = "5.3.0";
     pyproject = true;
 
-    src = pkgs.python313Packages.fetchPypi {
+    src = pkgs.python314Packages.fetchPypi {
       inherit pname version;
       hash = "sha256-jWnS3eEaEtyF0Nv1xFV3pa8EjiRW9wd9h601wcgcMQ4=";
     };
 
-    nativeBuildInputs = [ pkgs.python313Packages.setuptools ];
+    nativeBuildInputs = [ pkgs.python314Packages.setuptools ];
     propagatedBuildInputs = [ pyjwt_29 ];
   };
 
-  celery_exporter = pkgs.python313Packages.buildPythonPackage rec {
+  celery_exporter = pkgs.python314Packages.buildPythonPackage rec {
     pname = "prometheus_exporter_celery";
     version = "0.11.2";
     pyproject = true;
 
-    src = pkgs.python313Packages.fetchPypi {
+    src = pkgs.python314Packages.fetchPypi {
       inherit pname version;
       hash = "sha256-SCt9BrfN9MiM3RHNgC+e/Ao3cC4oZid9vFTUbQt8KBA=";
     };
 
-    nativeBuildInputs = with pkgs.python313Packages; [ poetry-core ];
-    propagatedBuildInputs = with pkgs.python313Packages; [
+    nativeBuildInputs = with pkgs.python314Packages; [ poetry-core ];
+    propagatedBuildInputs = with pkgs.python314Packages; [
       flask
       arrow
       celery
@@ -68,7 +68,7 @@ let
     ];
   };
 
-  pythonEnv = pkgs.python313.withPackages (ps: [
+  pythonEnv = pkgs.python314.withPackages (ps: [
     celery_exporter
   ]);
 in {
@@ -105,7 +105,7 @@ in {
         Group = "tornium";
 
         EnvironmentFile = config.sops.templates."tornium-celery-exporter.env".path;
-        ExecStart = ''${pkgs.bash}/bin/bash -c "${pythonEnv}/bin/python3.13 -c \"from src.cli import cli; cli()\" --broker-url=$CE_BROKER_URL --queues=celery,default,api,quick"'';
+        ExecStart = ''${pkgs.bash}/bin/bash -c "${pythonEnv}/bin/python3.14 -c \"from src.cli import cli; cli()\" --broker-url=$CE_BROKER_URL --queues=celery,default,api,quick"'';
 
         Restart = "on-failure";
         RestartSec = "2s";
@@ -117,7 +117,7 @@ in {
         LockPersonality = true;
         RestrictSUIDSGID = true;
 
-        WorkingDirectory = "${celery_exporter}/lib/python3.13/site-packages/src";
+        WorkingDirectory = "${celery_exporter}/lib/python3.14/site-packages/src";
         RuntimeDirectory = "tornium-celery-exporter";
         RuntimeDirectoryMode = "0775";
       };

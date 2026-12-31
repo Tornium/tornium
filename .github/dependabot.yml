@@ -21,3 +21,7 @@ updates:
       directory: "/worker"
       schedule:
           interval: "daily"
+    - package-ecosystem: "nix"
+      directory: "/infra"
+      schedule:
+          interval: "weekly"
